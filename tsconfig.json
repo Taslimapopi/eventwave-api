@@ -11,6 +11,7 @@
 
     "sourceMap": true,
     "strict": true,
+    "noImplicitAny": true,
     "verbatimModuleSyntax": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
