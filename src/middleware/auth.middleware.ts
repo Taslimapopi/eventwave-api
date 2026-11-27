@@ -10,7 +10,6 @@ export const verifyToken: RequestHandler = (req, _res, next) => {
   const header = req.headers.authorization?.trim();
   if (!header) throw new AppError("Authentication token is missing", 401);
 
-  // dui format: "Bearer <token>" ar "<token>"
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : header;
   if (!token) throw new AppError("Authentication token is missing", 401);
 
