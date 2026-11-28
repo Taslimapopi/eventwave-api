@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { pool } from "../../config/db";
 import type { EventRow, EventWithOrganizerRow } from "./event.interface";
 
@@ -52,4 +53,86 @@ export const findEventWithOrganizer = async (id: number) => {
     [id],
   );
   return result.rows[0];
+};
+
+export const findEventByIdForUpdate = async (
+  client: PoolClient,
+  id: number,
+) => {
+  const result = await client.query<EventRow>(
+    "SELECT * FROM events WHERE id = $1 FOR UPDATE",
+    [id],
+  );
+  return result.rows[0];
+};
+
+export const countConfirmedTickets = async (
+  client: PoolClient,
+  eventId: number,
+) => {
+  const result = await client.query<{ sold: number }>(
+    `SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+     FROM bookings
+     WHERE event_id = $1 AND status = 'confirmed'`,
+    [eventId],
+  );
+  return result.rows[0]!.sold;
+};
+
+export const countConfirmedBookings = async (
+  client: PoolClient,
+  eventId: number,
+) => {
+  const result = await client.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count
+     FROM bookings
+     WHERE event_id = $1 AND status = 'confirmed'`,
+    [eventId],
+  );
+  return result.rows[0]!.count;
+};
+
+const UPDATABLE_COLUMNS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "available_seats",
+  "price",
+] as const;
+
+type UpdatableColumn = (typeof UPDATABLE_COLUMNS)[number];
+export type EventUpdateFields = Partial<
+  Record<UpdatableColumn, string | number>
+>;
+
+export const updateEventById = async (
+  client: PoolClient,
+  id: number,
+  fields: EventUpdateFields,
+) => {
+  const entries = UPDATABLE_COLUMNS.flatMap((column) => {
+    const value = fields[column];
+    return value === undefined ? [] : [[column, value] as const];
+  });
+
+  const setClause = entries
+    .map(([column], index) => `${column} = $${index + 1}`)
+    .join(", ");
+  const values = entries.map(([, value]) => value);
+
+  const result = await client.query<EventRow>(
+    `UPDATE events
+     SET ${setClause}, updated_at = NOW()
+     WHERE id = $${values.length + 1}
+     RETURNING *`,
+    [...values, id],
+  );
+  return result.rows[0];
+};
+
+export const deleteEventById = async (client: PoolClient, id: number) => {
+  await client.query("DELETE FROM events WHERE id = $1", [id]);
 };

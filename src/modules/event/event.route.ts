@@ -1,8 +1,14 @@
 import { Router } from "express";
 import { verifyRole, verifyToken } from "../../middleware/auth.middleware";
 import { validateBody } from "../../middleware/validate.middleware";
-import { createEvent, getAllEvents, getEventById } from "./event.controller";
-import { createEventSchema } from "./event.validation";
+import {
+  createEvent,
+  deleteEvent,
+  getAllEvents,
+  getEventById,
+  updateEvent,
+} from "./event.controller";
+import { createEventSchema, updateEventSchema } from "./event.validation";
 
 const eventRouter = Router();
 
@@ -15,5 +21,14 @@ eventRouter.post(
   validateBody(createEventSchema),
   createEvent,
 );
+
+eventRouter.patch(
+  "/:id",
+  verifyToken,
+  verifyRole("organizer"),
+  validateBody(updateEventSchema),
+  updateEvent,
+);
+eventRouter.delete("/:id", verifyToken, verifyRole("organizer"), deleteEvent);
 
 export default eventRouter;
