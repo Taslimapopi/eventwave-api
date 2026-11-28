@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import config from "./env.js";
 
 export const pool = new Pool({
@@ -11,5 +11,22 @@ export const initDb = async () => {
     console.log("database connected successfully");
   } catch (error: any) {
     console.log("database failed", error);
+  }
+};
+
+export const withTransaction = async <T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
 };
