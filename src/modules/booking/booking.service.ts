@@ -8,7 +8,7 @@ import {
   incrementEventSeats,
   insertBooking,
   markBookingCancelled,
-} from "./booking.repository";
+} from "./booking.repository ";
 
 export const bookTickets = async (
   userId: number,
